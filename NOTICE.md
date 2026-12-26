@@ -41,9 +41,17 @@ qiaomu-rss-dsh 采用 GPL-3.0-only，所以 Reverie 整体也按 GPL-3.0-only �
 
 **没有使用的部分**：Reverie 不调用乔木 RSS 的服务接口，不包含乔木精选、Podscribe、订阅目录等数据，也不包含 qiaomu-rss-dsh 内置的 chinese-independent-blogs 清单。
 
-除上表和下文列出的内容外，其余代码（链接收录与转录、网页/小红书/公众号/推特抓取、输出笔记、回顾、Agent 工具、数据存储等）由 Ag 编写。
+除上表和下文列出的内容外，其余代码（链接收录与转录、网页/小红书/公众号/推特抓取、输出笔记、回顾、Agent 工具、数据存储等）由 Ag 编写；社区贡献者的修改见下文「社区修改」。
 
 感谢向阳乔木开源乔木 RSS。
+
+## 社区修改（GPL-3.0 第 5 条）
+
+以下内容不是对 qiaomu-rss-dsh 的改编，而是社区贡献者对 Reverie 的修改，按 GPL-3.0-only 发布：
+
+| 日期 | 修改者 | 文件 | 修改内容 |
+| --- | --- | --- | --- |
+| 2026-12-26 | aturzone（<https://github.com/aturzone>） | `src/host/social.js`、`tests/social.mjs`、`tests/unit.mjs`、`tests/xhs.mjs`（新增）、`package.json`、`CHANGELOG.md`、`NOTICE.md`、`lib/index.js`（构建产物） | 支持 `xhslink.cn` 短链；小红书笔记页改用移动端 UA；区分 `/404` 与登录跳转的打不开提示；补充测试。 |
 
 ## 2. 其他第三方内容
 

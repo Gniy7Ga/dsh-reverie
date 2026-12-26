@@ -1,4 +1,5 @@
-/*! SPDX-License-Identifier: GPL-3.0-only | Reverie (dsh-reverie) — Copyright (C) 2026 Ag (https://github.com/Gniy7Ga) */
+/*! SPDX-License-Identifier: GPL-3.0-only | Reverie (dsh-reverie) — Copyright (C) 2026 Ag (https://github.com/Gniy7Ga)
+ * Modified by aturzone, 2026-12-26: add xhslink.cn classification cases. */
 // Offline tests for 小红书 / 公众号 / 推特 link classification and page parsing (no network).
 import assert from 'node:assert/strict';
 import { classifyLink } from '../src/host/media.js';
@@ -19,6 +20,10 @@ assert.equal(xhs.platform, 'xiaohongshu');
 assert.equal(xhs.noteId, '6411cf99000000001300b6d9');
 assert.ok(xhs.url.includes('xsec_token=AB'), 'xsec_token is kept, the note needs it');
 assert.equal(c('http://xhslink.com/a/AbCdEf').platform, 'xiaohongshu');
+assert.deepEqual(c('https://xhslink.cn/o/AbCdEf'), { type: 'web', platform: 'xiaohongshu', url: 'https://xhslink.cn/o/AbCdEf' });
+assert.deepEqual(c('http://xhslink.cn/o/AbCdEf?x=1'), { type: 'web', platform: 'xiaohongshu', url: 'http://xhslink.cn/o/AbCdEf?x=1' });
+assert.equal(c('https://www.xhslink.cn/o/AbCdEf').platform, 'xiaohongshu');
+assert.equal(c('https://m.xhslink.cn/o/AbCdEf').platform, 'xiaohongshu');
 assert.equal(c('https://www.xiaohongshu.com/user/profile/5f0000000000000000000abc/6411cf99000000001300b6d9').noteId, '6411cf99000000001300b6d9');
 assert.equal(c('https://example.com/post').platform, undefined);
 assert.equal(c('https://www.youtube.com/watch?v=dQw4w9WgXcQ').platform, 'youtube');

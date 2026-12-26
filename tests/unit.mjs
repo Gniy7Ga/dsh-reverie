@@ -1,4 +1,5 @@
-/*! SPDX-License-Identifier: GPL-3.0-only | Reverie (dsh-reverie) — Copyright (C) 2026 Ag (https://github.com/Gniy7Ga) */
+/*! SPDX-License-Identifier: GPL-3.0-only | Reverie (dsh-reverie) — Copyright (C) 2026 Ag (https://github.com/Gniy7Ga)
+ * Modified by aturzone, 2026-12-26: add legacy xhslink.cn platform detection case. */
 // Offline host test of the 输入 / 输出 / 回顾 APIs through a real Cordis Context with a fake model.
 // No network: items are seeded directly into the store.
 import assert from 'node:assert/strict';
@@ -58,6 +59,11 @@ assert.equal((await svc.listItems({})).items.length, 3);
 await svc.deleteItem({ id: 'it_wx' });
 await svc.deleteItem({ id: 'it_tw' });
 assert.equal((await svc.listItems({})).items.length, 1);
+
+svc.store.addItem({ id: 'it_xhs', kind: 'web', platform: 'web', url: 'https://xhslink.cn/o/AbCdEf', title: 'x', createdAt: Date.now(), status: 'error', error: 'old web failure', progress: 0 });
+assert.deepEqual((await svc.listItems({ filter: 'xiaohongshu' })).items.map((entry) => entry.id), ['it_xhs'], 'legacy xhslink.cn item is recognised as Xiaohongshu');
+assert.deepEqual((await svc.listItems({ filter: 'web' })).items.map((entry) => entry.id), ['it_web1'], 'legacy xhslink.cn item is excluded from generic web filter');
+await svc.deleteItem({ id: 'it_xhs' });
 
 await svc.translateItem({ id: item.id, target: 'zh', wait: true });
 let detail = await svc.getItem({ id: item.id });
