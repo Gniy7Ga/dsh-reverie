@@ -1,4 +1,5 @@
-/*! SPDX-License-Identifier: GPL-3.0-only | Reverie (dsh-reverie) — Copyright (C) 2026 Ag (https://github.com/Gniy7Ga) */
+/*! SPDX-License-Identifier: GPL-3.0-only | Reverie (dsh-reverie) — Copyright (C) 2026 Ag (https://github.com/Gniy7Ga)
+ * Modified by aturzone, 2026-12-26: accept xhslink.cn short links, use a mobile UA for Xiaohongshu, distinguish /404 from /login guidance. GPL-3.0-only. */
 /**
  * Social / platform posts that a generic article extractor cannot read well:
  *   推特 (X / Twitter)  → vxtwitter JSON API, falling back to the official syndication endpoint
@@ -14,6 +15,7 @@ import { htmlToBlocks } from './web.js';
 export const SOCIAL_PLATFORMS = ['xiaohongshu', 'wechat', 'twitter'];
 
 const TWITTER_HOSTS = /^(twitter\.com|x\.com|mobile\.twitter\.com|mobile\.x\.com|fxtwitter\.com|vxtwitter\.com|fixupx\.com|fixvx\.com|twittpr\.com)$/i;
+const XHS_SHORT_LINK_HOSTS = new Set(['xhslink.com', 'xhslink.cn']);
 
 /** Recognise a platform link. Returns a `{ type: 'web', platform, … }` link, an error, or undefined. */
 export function classifySocial(url) {
@@ -28,7 +30,7 @@ export function classifySocial(url) {
     if (!/^\/s/.test(url.pathname)) return { type: 'error', message: '请粘贴公众号某一篇文章的链接（mp.weixin.qq.com/s/…）' };
     return { type: 'web', platform: 'wechat', url: wechatUrl(url) };
   }
-  if (host === 'xhslink.com') return { type: 'web', platform: 'xiaohongshu', url: url.href };
+  if (XHS_SHORT_LINK_HOSTS.has(host)) return { type: 'web', platform: 'xiaohongshu', url: url.href };
   if (host === 'xiaohongshu.com') {
     const id = xhsNoteId(url);
     if (!id) return { type: 'error', message: '请粘贴小红书某一篇笔记的分享链接' };
@@ -249,13 +251,20 @@ export function xhsToPage(html, noteId) {
   };
 }
 
+// Desktop Chrome UA is redirected to /login on Xiaohongshu note pages; a mobile UA returns the page. No cookies or credentials are sent.
+const XHS_MOBILE_UA = 'Mozilla/5.0 (iPhone; CPU iPhone OS 17_0 like Mac OS X) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/17.0 Mobile/15E148 Safari/604.1';
+
 async function extractXhs(url, signal) {
-  const response = await fetchResponse(url, { signal, timeoutMs: 30_000, headers: { 'accept-language': 'zh-CN,zh;q=0.9', accept: 'text/html,application/xhtml+xml' } });
+  // Lowercase key overrides fetchResponse's default BROWSER_UA (net.js:36); the IPv4 retry reuses these headers.
+  const response = await fetchResponse(url, { signal, timeoutMs: 30_000, headers: { 'user-agent': XHS_MOBILE_UA, 'accept-language': 'zh-CN,zh;q=0.9', accept: 'text/html,application/xhtml+xml' } });
   const html = response.buffer.toString('utf8');
   const finalUrl = new URL(response.url || url);
   if (/\/(404|login)/.test(finalUrl.pathname)) {
     const reason = finalUrl.searchParams.get('error_msg');
-    throw new Error(`小红书打不开这篇笔记${reason ? `（${reason}）` : ''}。请从 App 里点「分享 → 复制链接」，粘贴新的分享链接（旧链接的 xsec_token 会过期）`);
+    const hint = /\/404/.test(finalUrl.pathname)
+      ? '请稍后再试，或确认笔记是否仍然公开可见'
+      : '请从 App 里点「分享 → 复制链接」，粘贴新的分享链接（旧链接的 xsec_token 会过期）';
+    throw new Error(`小红书打不开这篇笔记${reason ? `（${reason}）` : ''}。${hint}`);
   }
   return xhsToPage(html, xhsNoteId(finalUrl));
 }
